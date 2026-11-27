@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Conferência Bernhoeft · gerador de e-mail</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"></script>
+<style>
+:root{
+  --navy:#152A63;--navy-deep:#0E1E4A;--red:#D3202F;--red-soft:#FCE9EB;
+  --canvas:#ECEFF5;--panel:#FFFFFF;--ink:#1A2236;--muted:#5B6680;--line:#D6DBE6;--soft:#F5F7FB;
+  --ok:#1F7A4D;--warn:#9A5B00;--warn-soft:#FFF4E0;
+  --sans:"DM Sans",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+  --serif:"Playfair Display",Georgia,"Times New Roman",serif;
+  box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--canvas:#0D1322;--panel:#161F35;--ink:#E6EAF3;--muted:#9AA4BC;--line:#2A3552;--soft:#1C2742;--red-soft:#3A1A20;--warn-soft:#3A2C12;--warn:#F0B450;--ok:#5CC892}}
+:root[data-theme="dark"]{--canvas:#0D1322;--panel:#161F35;--ink:#E6EAF3;--muted:#9AA4BC;--line:#2A3552;--soft:#1C2742;--red-soft:#3A1A20;--warn-soft:#3A2C12;--warn:#F0B450;--ok:#5CC892}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:var(--canvas);color:var(--ink);font:15px/1.5 var(--sans)}
+header.top{background:var(--navy);color:#fff;padding:18px 28px;display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.brand{display:flex;align-items:baseline;gap:10px}
+.brand b{font:700 22px/1 var(--sans);letter-spacing:-.5px}
+.brand b i{font-style:normal;color:#ff5a66}
+.brand span{font:600 22px/1 var(--serif);opacity:.95}
+header.top p{margin:0;opacity:.75;font-size:13.5px;flex:1;min-width:220px}
+main{display:grid;grid-template-columns:minmax(300px,380px) 1fr;gap:22px;padding:22px 28px 40px;max-width:1500px;margin:0 auto}
+@media (max-width:960px){main{grid-template-columns:1fr;padding:16px}}
+aside{display:flex;flex-direction:column;gap:16px}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+.box h2{margin:0 0 12px;font:600 15px/1.3 var(--sans);display:flex;gap:9px;align-items:center}
+.step{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--navy);color:#fff;font-size:12px;font-weight:700;flex:none}
+:root[data-theme="dark"] .step{background:#3B57A8}
+label{display:block;font-size:12.5px;color:var(--muted);margin:10px 0 4px;font-weight:500}
+input,select,textarea{width:100%;font:inherit;font-size:14px;color:var(--ink);background:var(--soft);border:1px solid var(--line);border-radius:7px;padding:8px 10px}
+textarea{min-height:64px;resize:vertical}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible,.drop:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.row3{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:10px}
+button{font:inherit;cursor:pointer;border-radius:7px;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:8px 12px;font-size:13.5px;font-weight:500}
+button:hover{border-color:var(--navy)}
+button.primary{background:var(--red);border-color:var(--red);color:#fff;font-weight:600;padding:10px 16px}
+button.primary:hover{background:#B81A28}
+button.link{border:0;background:none;padding:0;color:var(--muted);text-decoration:underline;font-size:12.5px}
+.actions{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;align-items:center}
+.drop{border:1.5px dashed var(--line);border-radius:9px;padding:22px 14px;text-align:center;cursor:pointer;background:var(--soft);transition:border-color .15s,background .15s}
+.drop.over{border-color:var(--red);background:var(--red-soft)}
+.drop strong{display:block;font-size:14.5px}
+.drop small{color:var(--muted)}
+.fileinfo{margin-top:10px;font-size:13px;color:var(--muted)}
+.fileinfo b{color:var(--ink)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{margin:0;font-weight:400;color:var(--ink);display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:4px 10px 4px 8px;font-size:12.5px;cursor:pointer;background:var(--soft);user-select:none}
+.chip input{width:auto;margin:0;accent-color:var(--red)}
+.chip.on{border-color:var(--navy);background:color-mix(in srgb,var(--navy) 10%,var(--panel))}
+.chip em{font-style:normal;color:var(--muted)}
+.check{color:var(--ink);font-weight:400;display:flex;gap:8px;align-items:flex-start;font-size:13.5px;margin-top:8px;cursor:pointer}
+.check input{width:auto;margin-top:3px;accent-color:var(--red)}
+.alerts{display:flex;flex-direction:column;gap:8px}
+.alert{border-left:3px solid var(--warn);background:var(--warn-soft);padding:8px 10px;border-radius:0 7px 7px 0;font-size:13px}
+.alert.red{border-color:var(--red);background:var(--red-soft)}
+.alert b{display:block;margin-bottom:2px}
+.alert label.check{margin-top:4px;font-size:12.5px;color:var(--ink)}
+.empty{color:var(--muted);font-size:13px}
+.counts{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:12px}
+.counts div{background:var(--soft);border-radius:7px;padding:6px 4px;text-align:center}
+.counts b{display:block;font-size:17px}
+.counts span{font-size:11px;color:var(--muted)}
+/* e-mail */
+.mail{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column}
+.mailbar{display:flex;align-items:center;gap:12px;padding:14px 18px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.mailbar h2{margin:0;font:600 15px/1.3 var(--sans);flex:1}
+.hdr{display:grid;grid-template-columns:70px 1fr auto;align-items:center;gap:10px;padding:8px 18px;border-bottom:1px solid var(--line);font-size:13.5px}
+.hdr span.k{color:var(--muted)}
+.hdr div.v{word-break:break-word}
+.hdr button{padding:4px 10px;font-size:12px}
+.subject{padding:18px 18px 4px}
+.subject div{font:700 clamp(20px,2.4vw,28px)/1.2 var(--serif);color:var(--navy)}
+:root[data-theme="dark"] .subject div{color:#AFC3FF}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .subject div{color:#AFC3FF}}
+.sheetwrap{padding:14px 18px 22px;overflow-x:auto}
+.sheet{background:#fff;color:#000;border:1px solid #D9D9D9;border-radius:4px;padding:22px 24px;min-height:300px;font-family:Calibri,Arial,sans-serif;font-size:11pt;line-height:1.35}
+.sheet:focus{outline:2px solid var(--navy);outline-offset:2px}
+.placeholder{color:#666;font-family:var(--sans);font-size:14px;text-align:center;padding:60px 10px}
+.note{font-size:12px;color:var(--muted);padding:0 18px 16px}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%) translateY(20px);background:var(--navy);color:#fff;padding:10px 18px;border-radius:8px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:10}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+details summary{cursor:pointer;font-size:12.5px;color:var(--muted);margin-top:10px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><b>Basic<i>:</i></b><span>Conferência Bernhoeft</span></div>
+  <p>Escolha a base, solte a folha de pagamento em PDF e copie o e-mail pronto para o Outlook.</p>
+</header>
+<main>
+<aside>
+  <section class="box">
+    <h2><span class="step">1</span>Base e prazo</h2>
+    <label for="baseSel">Base</label>
+    <select id="baseSel"></select>
+    <div class="row3">
+      <div><label for="bNome">Nome no e-mail</label><input id="bNome"></div>
+      <div><label for="bEmp">Cód. empresa</label><input id="bEmp" inputmode="numeric"></div>
+      <div><label for="bFil">Filial (CNPJ)</label><input id="bFil" inputmode="numeric"></div>
+    </div>
+    <label for="bPara">Para</label>
+    <textarea id="bPara" placeholder="e-mails do RH da base, separados por ;"></textarea>
+    <div class="actions">
+      <button id="saveBase">Salvar base</button>
+      <button id="newBase" class="link">Nova base</button>
+      <button id="delBase" class="link">Excluir base</button>
+    </div>
+    <div class="row" style="margin-top:6px">
+      <div><label for="prazoData">Prazo de entrega</label><input id="prazoData" type="date"></div>
+      <div><label for="prazoHora">Horário</label><input id="prazoHora" type="time" value="17:00"></div>
+    </div>
+    <div class="row">
+      <div><label for="comp">Competência</label><input id="comp" placeholder="09/2026"></div>
+      <div><label for="saud">Saudação</label><select id="saud"><option>Bom dia</option><option>Boa tarde</option></select></div>
+    </div>
+    <details><summary>Cópia (Cc) padrão</summary>
+      <label for="cc">Cc</label><textarea id="cc"></textarea>
+      <div class="actions"><button id="saveCc">Salvar Cc</button></div>
+    </details>
+  </section>
+
+  <section class="box">
+    <h2><span class="step">2</span>Folha de pagamento</h2>
+    <div class="drop" id="drop" tabindex="0" role="button" aria-label="Selecionar folha de pagamento em PDF">
+      <strong>Solte o PDF da folha aqui</strong>
+      <small>ou clique para escolher o arquivo</small>
+      <input type="file" id="file" accept="application/pdf,.pdf" hidden>
+    </div>
+    <div class="fileinfo" id="fileinfo"></div>
+    <div class="counts" id="counts" hidden></div>
+    <details><summary>O PDF não abriu? Cole o texto da folha</summary>
+      <textarea id="paste" style="min-height:110px" placeholder="Abra o PDF, selecione tudo (Ctrl+A), copie e cole aqui"></textarea>
+      <div class="actions"><button id="usePaste">Ler texto colado</button></div>
+    </details>
+  </section>
+
+  <section class="box">
+    <h2><span class="step">3</span>Conferir</h2>
+    <label>Descontos que entram em “Autorização de desconto do mês”</label>
+    <div class="chips" id="chips"><span class="empty">Aparecem depois de carregar a folha.</span></div>
+    <label class="check"><input type="checkbox" id="obsDem" checked> Mostrar documentos de atenção ao lado de cada demissão</label>
+    <label class="check"><input type="checkbox" id="bhDesl"> Incluir desligados na tabela de banco de horas</label>
+    <label style="margin-top:16px">Pontos de atenção</label>
+    <div class="alerts" id="alerts"><span class="empty">Nenhum por enquanto.</span></div>
+  </section>
+</aside>
+
+<section class="mail" aria-label="E-mail gerado">
+  <div class="mailbar">
+    <h2>E-mail para o RH da base</h2>
+    <button id="regen">Refazer</button>
+    <button class="primary" id="copyAll">Copiar corpo do e-mail</button>
+  </div>
+  <div class="hdr"><span class="k">Para</span><div class="v" id="vPara">—</div><button data-copy="vPara">Copiar</button></div>
+  <div class="hdr"><span class="k">Cc</span><div class="v" id="vCc">—</div><button data-copy="vCc">Copiar</button></div>
+  <div class="hdr"><span class="k">Assunto</span><div class="v" id="vAss">—</div><button data-copy="vAss">Copiar</button></div>
+  <div class="subject"><div id="bigSubj">Conferência Bernhoeft</div></div>
+  <div class="sheetwrap"><div class="sheet" id="sheet" contenteditable="true" spellcheck="false"><div class="placeholder">Carregue a folha de pagamento para montar o e-mail.</div></div></div>
+  <p class="note">Você pode ajustar o texto direto na prévia antes de copiar. Mudar uma opção ou clicar em Refazer monta o e-mail de novo a partir da folha.</p>
+</section>
+</main>
+<div class="toast" id="toast" role="status"></div>
+<script>
+// ===== PARSER CORE (shared) =====
+async function pdfToLines(pdf) {
+  const out = [];
+  for (let p = 1; p <= pdf.numPages; p++) {
+    const page = await pdf.getPage(p);
+    const tc = await page.getTextContent();
+    const rows = [];
+    for (const it of tc.items) {
+      if (!it.str || !it.str.trim() && !it.str.length) continue;
+      const x = it.transform[4], y = it.transform[5];
+      let row = rows.find(r => Math.abs(r.y - y) < 2.5);
+      if (!row) { row = { y, items: [] }; rows.push(row); }
+      row.items.push({ x, w: it.width || 0, s: it.str });
+    }
+    rows.sort((a, b) => b.y - a.y);
+    for (const r of rows) {
+      r.items.sort((a, b) => a.x - b.x);
+      let line = '', end = null;
+      for (const it of r.items) {
+        if (end !== null && it.x - end > 1.2 && !line.endsWith(' ') && !it.s.startsWith(' ')) line += ' ';
+        line += it.s; end = it.x + it.w;
+      }
+      line = line.replace(/\s+/g, ' ').trim();
+      if (line) out.push(line);
+    }
+  }
+  return out;
+}
+
+const RE_EMP = /^(\d{3}\.\d{3}\.\d{3})\s+(\d{5})\s+(\d{3}\.\d{3}\.\d{3}-\d{2})\s+(.+?)\s+(\d{6})\s*-\s*(.+?)(?:\s+(Mensal|Horista|Diarista|Semanal|Quinzenal))?\s*$/i;
+const RE_CODE = /(?:^|\s)(\d{3})\s+(?=[A-Za-zÀ-ÿªº]|\d+[ªºOoA-Z\/])/g;
+const RE_MONEY = /\(?-?\d{1,3}(?:\.\d{3})*,\d{2}\)?/g;
+const MESES = ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+
+function parseEvents(line) {
+  const ms = []; let m; RE_CODE.lastIndex = 0;
+  while ((m = RE_CODE.exec(line))) { if (/ART\.?\s*$/i.test(line.slice(0, m.index + 1))) continue; ms.push({ code: m[1], start: m.index + m[0].length }); }
+  const ev = [];
+  ms.forEach((c, i) => {
+    const endIdx = i + 1 < ms.length ? ms[i + 1].start - 4 : line.length;
+    const seg = line.slice(c.start, Math.max(c.start, endIdx));
+    RE_MONEY.lastIndex = 0;
+    const first = seg.search(/\(?-?\d{1,3}(?:\.\d{3})*,\d{2}\)?/);
+    const desc = (first >= 0 ? seg.slice(0, first) : seg).trim();
+    const nums = seg.match(RE_MONEY) || [];
+    if (!desc || !nums.length) return;
+    const last = nums[nums.length - 1];
+    ev.push({ code: c.code, desc, ref: nums.length > 1 ? nums[0] : '', valor: last.replace(/[()]/g, ''), desconto: last.startsWith('(') });
+  });
+  return ev;
+}
+
+function parseFolha(lines) {
+  const info = { empresaCod: '', empresaNome: '', cnpj: '', filial: '', competencia: '', compMes: 0, compAno: 0 };
+  const emps = new Map(); let cur = null, divisao = '', inResumo = false;
+  for (const raw of lines) {
+    const line = raw.trim();
+    let m;
+    if ((m = line.match(/Compet[êe]ncia:\s*([A-Za-zçÇ]+)\/(\d{4})/i)) && !info.competencia) {
+      const mi = MESES.indexOf(m[1].toLowerCase()); info.compMes = mi + 1; info.compAno = +m[2];
+      info.competencia = String(mi + 1).padStart(2, '0') + '/' + m[2];
+    }
+    if ((m = line.match(/^Empresa:\s*(\d+)\s*-\s*(.+?)\s+CNPJ:\s*([\d./-]+)/i))) {
+      if (!info.empresaCod) { info.empresaCod = m[1]; info.empresaNome = m[2]; info.cnpj = m[3];
+        const f = m[3].match(/\/(\d{4})-(\d{2})/); if (f) info.filial = f[1].slice(2) + f[2]; }
+      continue;
+    }
+    if (/\*\s*F\s*O\s*L\s*H\s*A/.test(line) || /^Endere[çc]o:/i.test(line) || /^Informa[çc][õo]es do Contratante/i.test(line) || /^DIVIS[ÃA]O RH/i.test(line) || /^\*\s*EMPREGADOS/i.test(line)) continue;
+    if ((m = line.match(/^NV1:\s*\d+-(.+)$/i))) { divisao = m[1].trim(); inResumo = false; cur = null; continue; }
+    if (/R\s*E\s*S\s*U\s*M\s*O/.test(line) || /Valores de INSS\/FGTS/i.test(line)) { inResumo = true; cur = null; continue; }
+    if ((m = line.match(RE_EMP))) {
+      inResumo = false;
+      const key = m[2] + '|' + m[3];
+      if (!emps.has(key)) emps.set(key, { reg: m[2], cpf: m[3], nome: m[4].trim(), funcao: m[6].trim(), divisao, admissao: '', condicao: '', quitacao: '', motivo: '', eventos: [] });
+      cur = emps.get(key); continue;
+    }
+    if (inResumo || !cur) continue;
+    if ((m = line.match(/Admiss[ãa]o:\s*(\d{2}\/\d{2}\/\d{4})/i))) cur.admissao = m[1];
+    if ((m = line.match(/Condi[çc][ãa]o:\s*(.+)$/i))) cur.condicao = m[1].trim();
+    if ((m = line.match(/Quita[çc][ãa]o em:\s*(\d{2}\/\d{2}\/\d{4})/i))) cur.quitacao = m[1];
+    if ((m = line.match(/Motivo:\s*(\d+)/i))) cur.motivo = m[1];
+    if (/^\s*(Admiss|Condi)/i.test(line)) continue;
+    cur.eventos.push(...parseEvents(line.replace(/^(Base INSS|Base IRRF|Base FGTS|Tot\.Venc\.|Tot\.Desc\.|\*L[íi]quido\*|Vlr\. FGTS|Qtd\.Dp\.SF|Qtd\.Dp\.IR|Quita[çc][ãa]o em|Motivo):\s*[\d.,\/]*\s*/i, ' ')));
+  }
+  return { info, emps: [...emps.values()] };
+}
+
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+};
+const DEFAULT_BASES = [
+  { id: 'campinas', nome: 'CAMPINAS', empresa: '425', filial: '0455', para: '' },
+  { id: 'ribeirao', nome: 'RIBEIRÃO PRETO', empresa: '253', filial: '0293', para: 'rh.ribeiraopreto2@redeclaro.com.br; rh.ribeiraopreto@redeclaro.com.br; apoiorh.rp@basictelecom.com.br; apoiorh.rp@redeclaro.com.br' },
+  { id: 'sorocaba', nome: 'SOROCABA', empresa: '', filial: '', para: '' },
+  { id: 'piracicaba', nome: 'PIRACICABA', empresa: '', filial: '', para: '' },
+  { id: 'rioclaro', nome: 'RIO CLARO', empresa: '', filial: '', para: '' },
+  { id: 'americana', nome: 'AMERICANA', empresa: '', filial: '', para: '' },
+  { id: 'bauru', nome: 'BAURU', empresa: '', filial: '', para: '' }
+];
+const DEFAULT_CC = "auditoria.rh@redeclaro.com.br; COORDENADORARH@REDECLARO.COM.BR; 'Thais Vianna' <thais@basictelecom.com.br>";
+const LABELS = { '151':'CELULAR','164':'FERRAMENTA','176':'MULTA DE TRÂNSITO','250':'EXCESSO DE COMBUSTIVEL','296':'EPI','492':'CONSERTO DE CARRO','518':'EQUIPAMENTO','565':'2º VIA CRACHÁ','245':'UNIFORME','498':'DANOS AO CLIENTE','254':'PAGAMENTO INDEVIDO','125':'REFEIÇÃO' };
+const DEFAULT_ON = new Set(['151','164','176','250','296','492','518','565']);
+// eventos legais/automáticos que não pedem autorização de desconto
+const EXCLUDE = new Set(['007','101','102','103','109','114','115','116','142','145','152','162','169','171','190','201','206','256','490','521','568','572','586','589']);
+
+let bases = store.get('bern_bases', DEFAULT_BASES);
+let parsed = null, prazoTouched = false;
+const jcMarks = new Set();
+let codePrefs = store.get('bern_codes', {});
+
+function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('show'), 2200); }
+
+// ---------- bases ----------
+function fillBaseSelect(selId) {
+  $('baseSel').innerHTML = bases.map(b => `<option value="${esc(b.id)}">${esc(b.nome)}${b.empresa ? ' (' + esc(b.empresa) + ')' : ''}</option>`).join('');
+  if (selId) $('baseSel').value = selId;
+  loadBaseFields();
+}
+function curBase() { return bases.find(b => b.id === $('baseSel').value) || bases[0]; }
+function loadBaseFields() {
+  const b = curBase(); if (!b) return;
+  $('bNome').value = b.nome; $('bEmp').value = b.empresa; $('bFil').value = b.filial; $('bPara').value = b.para;
+  render();
+}
+$('baseSel').addEventListener('change', loadBaseFields);
+$('saveBase').addEventListener('click', () => {
+  const b = curBase();
+  Object.assign(b, { nome: $('bNome').value.trim().toUpperCase(), empresa: $('bEmp').value.trim().replace(/^0+/, ''), filial: $('bFil').value.trim(), para: $('bPara').value.trim() });
+  store.set('bern_bases', bases); fillBaseSelect(b.id); toast('Base salva');
+});
+$('newBase').addEventListener('click', () => {
+  const id = 'b' + Date.now();
+  bases.push({ id, nome: 'NOVA BASE', empresa: parsed ? parsed.info.empresaCod.replace(/^0+/, '') : '', filial: parsed ? parsed.info.filial : '', para: '' });
+  fillBaseSelect(id); $('bNome').focus(); $('bNome').select();
+});
+$('delBase').addEventListener('click', () => {
+  if (bases.length < 2) return;
+  const b = curBase(); if (!confirm('Excluir a base ' + b.nome + '?')) return;
+  bases = bases.filter(x => x !== b); store.set('bern_bases', bases); fillBaseSelect(bases[0].id); toast('Base excluída');
+});
+['bNome','bEmp','bFil','bPara','comp','saud','prazoHora','cc'].forEach(id => $(id).addEventListener('input', render));
+$('prazoData').addEventListener('input', () => { prazoTouched = true; render(); });
+$('cc').value = store.get('bern_cc', DEFAULT_CC);
+$('saveCc').addEventListener('click', () => { store.set('bern_cc', $('cc').value.trim()); toast('Cc salvo'); });
+$('obsDem').addEventListener('change', render);
+$('bhDesl').addEventListener('change', render);
+$('regen').addEventListener('click', () => { render(); toast('E-mail refeito a partir da folha'); });
+
+// ---------- datas ----------
+function compParts() { const m = $('comp').value.match(/(\d{1,2})\s*\/\s*(\d{4})/); return m ? { mm: +m[1], yyyy: +m[2] } : null; }
+function setDefaultPrazo() {
+  const c = compParts(); if (!c || prazoTouched) return;
+  let mm = c.mm + 1, yy = c.yyyy; if (mm > 12) { mm = 1; yy++; }
+  $('prazoData').value = `${yy}-${String(mm).padStart(2, '0')}-11`;
+}
+(function initDates() {
+  const now = new Date(); let mm = now.getMonth(), yy = now.getFullYear(); if (mm === 0) { mm = 12; yy--; }
+  $('comp').value = String(mm).padStart(2, '0') + '/' + yy; setDefaultPrazo();
+  $('saud').value = now.getHours() < 12 ? 'Bom dia' : 'Boa tarde';
+})();
+$('comp').addEventListener('change', setDefaultPrazo);
+const inMonth = (d, c) => { const m = (d || '').match(/\d{2}\/(\d{2})\/(\d{4})/); return !!(m && c && +m[1] === c.mm && +m[2] === c.yyyy); };
+const dmy = d => d.split('/').map(Number);
+const daysBetween = (a, b) => { const [d1, m1, y1] = dmy(a), [d2, m2, y2] = dmy(b); return Math.round((new Date(y2, m2 - 1, d2) - new Date(y1, m1 - 1, d1)) / 864e5); };
+
+// ---------- leitura da folha ----------
+const drop = $('drop'), fileIn = $('file');
+drop.addEventListener('click', () => fileIn.click());
+drop.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fileIn.click(); } });
+['dragenter','dragover'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('over'); }));
+['dragleave','drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('over'); }));
+drop.addEventListener('drop', e => { const f = e.dataTransfer.files[0]; if (f) readPdf(f); });
+fileIn.addEventListener('change', () => { if (fileIn.files[0]) readPdf(fileIn.files[0]); fileIn.value = ''; });
+$('usePaste').addEventListener('click', () => {
+  const txt = $('paste').value; if (!txt.trim()) return toast('Cole o texto da folha primeiro');
+  const lines = txt.replace(/\s*(\*\s*F\s*O\s*L\s*H\s*A)/g, '\n$1').split(/\r?\n/);
+  useParsed(parseFolha(lines), 'texto colado');
+});
+
+async function readPdf(file) {
+  $('fileinfo').innerHTML = 'Lendo <b>' + esc(file.name) + '</b>…';
+  try {
+    if (!window.pdfjsLib) throw new Error('leitor de PDF não carregou');
+    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    const pdf = await pdfjsLib.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
+    const lines = await pdfToLines(pdf);
+    useParsed(parseFolha(lines), file.name);
+  } catch (err) {
+    $('fileinfo').innerHTML = '<span style="color:var(--red)">Não consegui ler este PDF (' + esc(err.message) + '). Use a opção de colar o texto logo abaixo.</span>';
+  }
+}
+
+function useParsed(p, origem) {
+  if (!p.emps.length) { $('fileinfo').innerHTML = '<span style="color:var(--red)">Nenhum colaborador encontrado. Confira se é a folha de pagamento com divisão de RH.</span>'; return; }
+  parsed = p; jcMarks.clear(); prazoTouched = false;
+  if (p.info.competencia) $('comp').value = p.info.competencia;
+  setDefaultPrazo();
+  const cod = (p.info.empresaCod || '').replace(/^0+/, '');
+  const match = bases.find(b => b.empresa && b.empresa.replace(/^0+/, '') === cod);
+  if (match) fillBaseSelect(match.id);
+  else { $('bEmp').value = cod; $('bFil').value = p.info.filial; }
+  $('fileinfo').innerHTML = `<b>${esc(origem)}</b><br>Empresa ${esc(p.info.empresaCod)} · CNPJ ${esc(p.info.cnpj)} · competência ${esc(p.info.competencia)} · ${p.emps.length} colaboradores`;
+  buildChips(); render();
+}
+
+// ---------- descontos ----------
+function buildChips() {
+  const map = new Map();
+  for (const e of parsed.emps) for (const v of e.eventos) if (v.desconto && !EXCLUDE.has(v.code)) {
+    if (!map.has(v.code)) map.set(v.code, { desc: v.desc, n: 0 }); map.get(v.code).n++;
+  }
+  const codes = [...map.keys()].sort();
+  if (!codes.length) { $('chips').innerHTML = '<span class="empty">Nenhum desconto encontrado nesta folha.</span>'; return; }
+  $('chips').innerHTML = codes.map(c => {
+    const on = c in codePrefs ? codePrefs[c] : (DEFAULT_ON.has(c) || /VALE|ADIANT/i.test(map.get(c).desc));
+    return `<label class="chip${on ? ' on' : ''}"><input type="checkbox" data-code="${c}"${on ? ' checked' : ''}>${c} ${esc(LABELS[c] || map.get(c).desc)} <em>${map.get(c).n}</em></label>`;
+  }).join('');
+  $('chips').querySelectorAll('input').forEach(i => i.addEventListener('change', () => {
+    codePrefs[i.dataset.code] = i.checked; store.set('bern_codes', codePrefs);
+    i.parentElement.classList.toggle('on', i.checked); render();
+  }));
+}
+const chosenCodes = () => new Set([...$('chips').querySelectorAll('input:checked')].map(i => i.dataset.code));
+const has = (e, ...codes) => e.eventos.some(v => codes.includes(v.code));
+const descLabel = v => v.code + ' - ' + (LABELS[v.code] || v.desc.toUpperCase());
+
+// ---------- classificação ----------
+function classify() {
+  const c = compParts(), codes = chosenCodes(), sortN = (a, b) => a.nome.localeCompare(b.nome, 'pt-BR');
+  const emps = parsed.emps;
+  const deslig = e => /deslig/i.test(e.condicao);
+  const adm = emps.filter(e => inMonth(e.admissao, c)).sort(sortN);
+  const dem = emps.filter(deslig).sort(sortN);
+  const fer = emps.filter(e => has(e, '015', '016', '017')).sort(sortN);
+  const desc = [];
+  emps.forEach(e => e.eventos.forEach(v => { if (v.desconto && codes.has(v.code)) desc.push({ nome: e.nome, motivo: descLabel(v) }); }));
+  desc.sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR') || a.motivo.localeCompare(b.motivo));
+  const bh = emps.filter(e => has(e, '700') && ($('bhDesl').checked || !deslig(e))).map(e => ({ nome: e.nome, horas: e.eventos.find(v => v.code === '700').ref, deslig: deslig(e) })).sort(sortN);
+  const key = e => e.reg + '|' + e.cpf;
+  const possJC = dem.filter(e => !has(e, '055', '056') && !has(e, '267', '067') && !has(e, '201', '053') && e.admissao && e.quitacao && daysBetween(e.admissao, e.quitacao) >= 15);
+  const atencao = e => {
+    const it = [];
+    if (has(e, '201')) it.push('pedido de desligamento (término antecipado a pedido, art. 480)');
+    else if (has(e, '169')) it.push('pedido de demissão');
+    else if (!has(e, '053') && e.admissao && e.quitacao && [44, 45, 89, 90].includes(daysBetween(e.admissao, e.quitacao))) it.push('término do contrato de experiência');
+    if (jcMarks.has(key(e))) it.push('comunicado de justa causa');
+    const ds = [...new Set(e.eventos.filter(v => v.desconto && codes.has(v.code)).map(v => (LABELS[v.code] || v.desc).toLowerCase()))];
+    if (ds.length) it.push('autorização de desconto: ' + ds.join(', '));
+    if (inMonth(e.admissao, c)) it.push('admitido na mesma competência: documentos de admissão também');
+    return it;
+  };
+  return { adm, dem, fer, desc, bh, possJC, atencao, key, c,
+    afast: emps.filter(e => /inss|afast/i.test(e.condicao)),
+    insuf: dem.filter(e => has(e, '099')),
+    admDem: adm.filter(deslig) };
+}
+
+// ---------- alertas ----------
+function renderAlerts(k) {
+  const a = [];
+  const cod = (parsed.info.empresaCod || '').replace(/^0+/, '');
+  if ($('bEmp').value.trim().replace(/^0+/, '') !== cod) a.push(`<div class="alert red"><b>A base selecionada não é a da folha</b>A folha é da empresa ${esc(parsed.info.empresaCod)} (filial ${esc(parsed.info.filial)}). Confira o código ou cadastre a base com “Nova base”.</div>`);
+  if (!$('bPara').value.trim()) a.push(`<div class="alert"><b>Sem destinatários</b>Preencha o campo Para desta base e clique em Salvar base para não precisar digitar de novo.</div>`);
+  k.possJC.forEach(e => {
+    const id = 'jc_' + e.reg;
+    a.push(`<div class="alert red"><b>Possível justa causa: ${esc(e.nome)}</b>Rescisão (motivo ${esc(e.motivo || '—')}) sem 13º e sem férias proporcionais. A folha não identifica JC; confirme e marque para pedir o comunicado.<label class="check"><input type="checkbox" id="${id}" data-k="${esc(k.key(e))}"${jcMarks.has(k.key(e)) ? ' checked' : ''}> Tratar como justa causa no e-mail</label></div>`);
+  });
+  if (k.insuf.length) a.push(`<div class="alert red"><b>Rescisão com saldo insuficiente (evento 099)</b>${k.insuf.map(e => esc(e.nome)).join(', ')}. Os descontos superaram as verbas; vale conferir o limite de compensação do art. 477, §5º da CLT e se há autorização assinada para cada desconto.</div>`);
+  if (k.admDem.length) a.push(`<div class="alert"><b>Admitidos e desligados na mesma competência</b>${k.admDem.map(e => esc(e.nome)).join(', ')}. Precisam dos documentos dos dois processos.</div>`);
+  const bhD = parsed.emps.filter(e => has(e, '700') && /deslig/i.test(e.condicao));
+  if (bhD.length && !$('bhDesl').checked) a.push(`<div class="alert"><b>Banco de horas pago em rescisão</b>${bhD.map(e => esc(e.nome)).join(', ')} ficaram fora da tabela de acordo novo por estarem desligados.</div>`);
+  if (k.afast.length) a.push(`<div class="alert"><b>Afastados pelo INSS</b>${k.afast.map(e => esc(e.nome)).join(', ')}. Sem eventos na folha deste mês.</div>`);
+  $('alerts').innerHTML = a.length ? a.join('') : '<span class="empty">Nada fora do padrão nesta folha.</span>';
+  $('alerts').querySelectorAll('input[data-k]').forEach(i => i.addEventListener('change', () => { i.checked ? jcMarks.add(i.dataset.k) : jcMarks.delete(i.dataset.k); render(); }));
+}
+
+// ---------- e-mail ----------
+const S = {
+  p: 'margin:0;font-family:Calibri,Arial,sans-serif;font-size:11pt;color:#000;',
+  t: 'border-collapse:collapse;font-family:Calibri,Arial,sans-serif;font-size:11pt;color:#000;margin:2px 0;',
+  th: 'border:1px solid #000;background:#BFBFBF;padding:2px 8px;text-align:left;font-weight:bold;',
+  td: 'border:1px solid #000;padding:2px 8px;vertical-align:top;'
+};
+const P = (h = '&nbsp;') => `<p style="${S.p}">${h}</p>`;
+const B = h => `<b>${h}</b>`;
+function table(cols, rows, emptyMsg) {
+  if (!rows.length) return P('<i>' + emptyMsg + '</i>');
+  return `<table style="${S.t}" cellpadding="0" cellspacing="0"><tr>${cols.map(c => `<th style="${S.th}">${c}</th>`).join('')}</tr>${rows.map(r => `<tr>${r.map(v => `<td style="${S.td}">${v}</td>`).join('')}</tr>`).join('')}</table>`;
+}
+function fmtPrazo() {
+  const d = $('prazoData').value; if (!d) return '__/__';
+  const [, m, dd] = d.split('-'); return `${dd}/${m}`;
+}
+function render() {
+  const nome = $('bNome').value.trim().toUpperCase(), emp = $('bEmp').value.trim().replace(/^0+/, ''), fil = $('bFil').value.trim();
+  const comp = $('comp').value.trim();
+  const assunto = `${emp || '___'} - CONFERÊNCIA BERNHOEFT ${comp}`;
+  $('vPara').textContent = $('bPara').value.trim() || '—';
+  $('vCc').textContent = $('cc').value.trim() || '—';
+  $('vAss').textContent = assunto; $('bigSubj').textContent = assunto;
+  if (!parsed) return;
+  const k = classify(); renderAlerts(k);
+  const obs = $('obsDem').checked, c = k.c;
+  const mesDesc = c ? ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'][c.mm - 1] + '/' + String(c.yyyy).slice(2) : '';
+  const demCols = obs ? ['nome', 'data', 'documentos de atenção'] : ['nome', 'data'];
+  const demRows = k.dem.map(e => { const r = [esc(e.nome), esc(e.quitacao || '—')]; if (obs) r.push(esc(k.atencao(e).join('; ') || '—')); return r; });
+  const anyAbono = k.fer.some(e => has(e, '016'));
+  const ferCols = obs && anyAbono ? ['nome', 'observação'] : ['nome'];
+  const ferRows = k.fer.map(e => obs && anyAbono ? [esc(e.nome), has(e, '016') ? 'com abono pecuniário' : ''] : [esc(e.nome)]);
+  const h = [
+    P(esc($('saud').value) + ','), P('Tudo bem?'), P(),
+    P(`Segue abaixo, a relação de documentos da competência ${esc(comp)} que serão informados na Bernhoeft:`), P(),
+    P(B(`BASIC TELECOM – ${esc(fil || '____')} – ${esc(nome)}`)), P(),
+    P(B('ADMISSÃO')),
+    table(['nome', 'data'], k.adm.map(e => [esc(e.nome), esc(e.admissao)]), 'Sem admissões na competência.'), P(),
+    P(B('Documentos obrigatórios de admissão:')),
+    P('Contrato de trabalho 30 dias, NR 10, NR 35, NR 06, Ficha/termo de EPI, Ordem de Serviço, ASO admissional, RG (dentro da validade de 10 anos) e CNH Digital.'), P(),
+    P(B('DEMISSÃO')),
+    table(demCols, demRows, 'Sem demissões na competência.'), P(),
+    P(B('Documentos obrigatórios de demissão:') + ' Termo de rescisão, aviso/pedido de demissão, todas autorizações de desconto, declaração de ciência para acerto de verbas rescisórias, ficha de registro de desligamento, cartão ponto de desligamento e guia e relatório FGTS(se aplicável).'),
+    P('Obs.: caso o funcionário não compareça na empresa para assinar os documentos rescisórios, precisará colocar a declaração de não comparecimento “declaramos que o funcionário X não compareceu na empresa para assinar seus documentos rescisórios” e assinar as testemunhas. E se ele compareceu e se recusou assinar algum documento, subir a declaração que informa que “ele compareceu, mas se recusou assinar os documentos”'),
+    P(), P(B('FÉRIAS')),
+    table(ferCols, ferRows, 'Sem férias na competência.'), P(),
+    P(B('Documentos obrigatórios de férias:') + ' Aviso de férias, recibo de férias, e, se aplicável, solicitação e recibo de abono de férias.'), P(),
+    P(B('Cartão ponto e evento Banco de Horas')), P('- Todos assinados e datados com dia/mês/ano.'),
+    P('Obs.: caso o funcionário esteja de férias e não tenha assinado o espelho ponto, deve-se coletar a assinatura de duas testemunhas. Ao retornar das férias, o colaborador deverá assinar retroativamente, a fim de manter o padrão de que todos os funcionários devem assinar sua folha de ponto. Bem como os demais documentos, como banco de horas, justificativa, holerite e recibo de premiação.'), P(),
+    P(B('Holerite e Recibo de Premiação')), P('- Todos assinados e datados com dia/mês/ano.'), P(),
+    P(B('Autorização de desconto do mês')), P('- Todas as autorizações de desconto com início no mês da competência.'), P(),
+    table(['NOME', 'COD. CONTABILIDADE / MOTIVO DO DESCONTO', 'INICIO'], k.desc.map(d => [esc(d.nome), esc(d.motivo), mesDesc]), 'Sem descontos com autorização na competência.'), P(),
+    P(B('Pagamento de Banco de Horas')),
+    P('- Colaboradores com o evento 700 – H.E. Banco de Horas 50% na competência. Incluir o acordo individual de banco de horas novo, assinado e datado com dia/mês/ano.'), P(),
+    table(['NOME', 'EVENTO', 'HORAS PAGAS'], k.bh.map(b => [esc(b.nome) + (b.deslig ? ' (desligado)' : ''), '700 - H.E. BANCO DE HORAS 50%', esc(b.horas || '—')]), 'Sem pagamento de banco de horas na competência.'), P(),
+    P(B('Planilha de controle de documentos e de descontos')), P('- Utilizar e manter atualizada.'), P(),
+    P(B('Renovação do Banco de Horas')), P('- Incluir o termo do banco de horas que foram renovados no mês da competência.'), P(),
+    P(B(`PRAZO DA ENTREGA DE TODOS OS DOCUMENTOS: ${fmtPrazo()} as ${esc($('prazoHora').value || '17:00')}hrs.`)), P(),
+    P('Todos os documentos solicitados ' + B('sem exceção') + ' precisam ser informados para auditoria, caso falte algum, comunicar com ' + B('antecedência!')),
+    P('Por gentileza, anexar esses documentos na pasta da Bernhoeft e separar cada documento em sua pasta ' + B('específica') + '. Caso surja alguma dúvida, estou à disposição para maiores esclarecimentos.'), P(),
+    P('Atenciosamente.')
+  ];
+  $('sheet').innerHTML = h.join('');
+  $('counts').hidden = false;
+  $('counts').innerHTML = [['Admissões', k.adm.length], ['Demissões', k.dem.length], ['Férias', k.fer.length], ['Descontos', k.desc.length], ['Banco h.', k.bh.length]].map(([l, n]) => `<div><b>${n}</b><span>${l}</span></div>`).join('');
+}
+
+// ---------- copiar ----------
+function fallbackCopy(node) {
+  const sel = getSelection(), r = document.createRange(); r.selectNodeContents(node); sel.removeAllRanges(); sel.addRange(r);
+  const ok = document.execCommand('copy'); sel.removeAllRanges(); return ok;
+}
+$('copyAll').addEventListener('click', async () => {
+  if (!parsed) return toast('Carregue a folha primeiro');
+  const html = `<div style="${S.p}">${$('sheet').innerHTML}</div>`;
+  try {
+    await navigator.clipboard.write([new ClipboardItem({ 'text/html': new Blob([html], { type: 'text/html' }), 'text/plain': new Blob([$('sheet').innerText], { type: 'text/plain' }) })]);
+    toast('E-mail copiado. Cole no Outlook com Ctrl+V');
+  } catch (e) { toast(fallbackCopy($('sheet')) ? 'E-mail copiado. Cole no Outlook com Ctrl+V' : 'Selecione o texto e use Ctrl+C'); }
+});
+document.querySelectorAll('[data-copy]').forEach(b => b.addEventListener('click', async () => {
+  const el = $(b.dataset.copy), txt = el.textContent;
+  try { await navigator.clipboard.writeText(txt); } catch (e) { fallbackCopy(el); }
+  toast('Copiado');
+}));
+
+fillBaseSelect(bases[0].id);
+
+</script>
+</body>
+</html>
